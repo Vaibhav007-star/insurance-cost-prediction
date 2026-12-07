@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ActuaryAI — Medical Insurance Cost Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/insurance.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">⚕</div>
+      <div>
+        <h1>ActuaryAI Underwriting</h1>
+        <p class="subtitle">Medical Cost Regression · Smoker × BMI Interaction Engine</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="pill-badge">{{ "{:,}".format(metrics.total_records) }} Policies</span>
+      <span class="pill-badge accent">{{ metrics.best_model }} · R² {{ metrics.cv_r2 }}</span>
+      <button id="themeToggle" class="btn-ghost" type="button">☀ Light</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="kpi-strip">
+      <article class="kpi-card">
+        <span class="kpi-label">5-Fold CV R² / MAE</span>
+        <strong class="kpi-val mono">{{ metrics.cv_r2 }} / ${{ "{:,.0f}".format(metrics.cv_mae) }}</strong>
+        <span class="kpi-sub">RMSE ${{ "{:,.0f}".format(metrics.cv_rmse) }}</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Smoker Cost Multiplier</span>
+        <strong class="kpi-val mono rose-txt">{{ metrics.smoker_multiplier }}×</strong>
+        <span class="kpi-sub">${{ "{:,.0f}".format(metrics.avg_charge_smoker) }} vs ${{ "{:,.0f}".format(metrics.avg_charge_nonsmoker) }}</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Estimated Annual Cost</span>
+        <strong id="kpiAnnual" class="kpi-val mono accent-txt">--</strong>
+        <span id="kpiMonthly" class="kpi-sub">Monthly: --</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Counterfactual Savings</span>
+        <strong id="kpiSavings" class="kpi-val mono emerald-txt">--</strong>
+        <span id="kpiSavingsNote" class="kpi-sub">Adjust quote profile below</span>
+      </article>
+    </section>
+
+    <section class="workspace-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Live Underwriting Quote Simulator</h2>
+            <p class="muted">Model accounts for non-linear Smoker × Obese BMI &amp; Age² risk</p>
+          </div>
+        </div>
+        <form id="quoteForm" class="sim-form">
+          <div class="field-grid">
+            <label>
+              <span>Age (18 – 80)</span>
+              <input type="number" id="inAge" min="18" max="80" value="38" required />
+            </label>
+            <label>
+              <span>BMI (15 – 55)</span>
+              <input type="number" id="inBmi" min="15" max="55" step="0.1" value="31.5" required />
+            </label>
+          </div>
+          <div class="field-grid">
+            <label>
+              <span>Sex</span>
+              <select id="inSex">
+                <option value="female" selected>Female</option>
+                <option value="male">Male</option>
+              </select>
+            </label>
+            <label>
+              <span>Dependents (Children)</span>
+              <input type="number" id="inChildren" min="0" max="8" value="2" required />
+            </label>
+          </div>
+          <div class="field-grid">
+            <label>
+              <span>Smoker Status</span>
+              <select id="inSmoker">
+                <option value="no">Non-Smoker</option>
+                <option value="yes" selected>Smoker</option>
+              </select>
+            </label>
+            <label>
+              <span>Region</span>
+              <select id="inRegion">
+                {% for r in metrics.regions %}
+                <option value="{{ r }}">{{ r }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          </div>
+          <button type="submit" class="btn-primary">Calculate Actuarial Quote</button>
+        </form>
+
+        <div class="chart-box">
+          <canvas id="bmiBandChart" height="190"></canvas>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>3D Cost Manifold (Age × BMI × Annual Charges)</h2>
+            <p class="muted">Rose = Smokers · Emerald = Non-Smokers · Gold Beacon = Your Quote</p>
+          </div>
+        </div>
+        <div class="manifold-wrap">
+          <canvas id="ins3dCanvas"></canvas>
+          <div id="ins3dFallback" class="fallback hidden">WebGL 3D view unavailable. Use the BMI &amp; Regional charts to inspect cost drivers.</div>
+        </div>
+        <div class="chart-box">
+          <canvas id="regionChart" height="165"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/js/insurance.js"></script>
+</body>
+</html>
